@@ -27,6 +27,7 @@ import * as esbuild from 'esbuild';
 import { generateNotices } from './notices.mjs';
 import { buildTutorial } from './tutorial.mjs';
 import { buildHelp } from './help.mjs';
+import { withCanonical } from './canonical.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -92,7 +93,14 @@ for (const app of APPS) {
 // ---- website ------------------------------------------------------------------
 fs.rmSync(WEB_DIR, { recursive: true, force: true });
 fs.mkdirSync(path.join(WEB_DIR, DOWNLOADS), { recursive: true });
-const write = (rel, data) => { const f = path.join(WEB_DIR, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+// every page names the one address it should be listed under (tools/canonical.mjs);
+// the downloadable single files are copies of the apps, so they name the app
+const sameAs = Object.fromEntries(APPS.map((a) => [`${DOWNLOADS}/${a.out}`, `${a.web}/`]));
+const write = (rel, data) => {
+  const f = path.join(WEB_DIR, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, ownerSet && rel.endsWith('.html') ? withCanonical(String(data), rel, LINKS.site || '', sameAs) : data);
+};
 
 for (const app of APPS) {
   const html = built[app.name];

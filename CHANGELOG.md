@@ -16,6 +16,9 @@ their own version numbers.
   page of short answers to common questions ("How do I…?"). The search covers
   every help topic and every lesson, runs in the browser and works offline.
   Help in each app links to it.
+- Website: every page now names the one address it should be listed under
+  (a canonical link), so search engines do not treat the same page at two
+  addresses, or the downloadable copy of an app, as duplicates.
 
 ### Changed
 - LinkLab, drawing with fixed lengths. A link's length is now either free or
