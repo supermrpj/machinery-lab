@@ -21,6 +21,7 @@ import { openMassDialog } from './massDialog.js';
 import { FORCES } from '../config.js';
 import { isFrameLink } from '../model/document.js';
 
+const TYPED_DIGITS = 6;   // a typed mass or inertia is shown to this many figures, so it reads as typed
 const fN = (v) => fmtSig(v, 4);
 const angOf = (F) => (Math.hypot(F.x, F.y) > 1e-9 ? `∠${fmt((Math.atan2(F.y, F.x) * 180) / Math.PI, 1)}°` : '');
 const sub = (t) => h('span', { class: 'sub' }, t);
@@ -122,15 +123,22 @@ function massesBlock(app, dyn) {
       onchange: (e) => { const v = parseNum(e.target.value); if (v > 0) app.setDynamics({ thickness: U.mm(v) }); } }),
     h('input', { type: 'number', step: 'any', min: 0, value: mmShown(dyn.width || (doc.cad && doc.cad.linkWidth) || 12), 'aria-label': `Link width in ${U.label}`,
       onchange: (e) => { const v = parseNum(e.target.value); if (v > 0) app.setDynamics({ width: U.mm(v) }); } }))));
+  let anyCounterweight = false;
   const rows = [...doc.links].filter((l) => !isFrameLink(doc, l)).sort((a, b) => nums.get(a.id) - nums.get(b.id)).map((l) => {
-    const mp = massProps(doc, l);
+    // the link's own mass, as in the mass window; a counterweight is shown beside it, not added in
+    const mp = massProps(doc, l), own = mp.own;
+    // a typed value is shown as typed (very small ones keep the ×10ⁿ form); one from the shape is rounded
+    const shown = (v) => (own.auto || Math.abs(v) < 1e-3 ? fmtSig(v, 3) : String(+v.toPrecision(TYPED_DIGITS)));
+    if (mp.cwMass > 0) anyCounterweight = true;
     return h('tr', { class: 'clickable', title: 'Click to set the mass and centre of mass of this link', onclick: () => { app.select({ kind: 'link', id: l.id }); openMassDialog(app, l.id); } },
       h('td', {}, h('span', { class: 'swatch', style: { background: linkColor(nums, l.id) } }), ` ${nums.get(l.id)}`),
-      h('td', {}, fmtSig(U.M.show(mp.m), 3)), h('td', {}, fmtSig(U.I.show(mp.I), 3)), h('td', {}, mp.auto ? 'shape' : h('b', {}, 'typed')));
+      h('td', {}, shown(U.M.show(own.m)), mp.cwMass > 0 ? h('span', { class: 'cw-extra', title: 'The counterweight on this link (Balancing tab)' }, ` +${fmtSig(U.M.show(mp.cwMass), 3)}`) : null),
+      h('td', {}, shown(U.I.show(own.I))), h('td', {}, own.auto ? 'shape' : h('b', {}, 'typed')));
   });
   out.push(h('table', { class: 'data' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Link'), h('th', {}, `m (${U.M.label})`), h('th', {}, `I_G (${U.I.label})`), h('th', {}, 'from'))),
     h('tbody', {}, rows)));
+  if (anyCounterweight) out.push(h('p', { class: 'note' }, 'm and I_G are the link alone. "+" is its counterweight from the Balancing tab; the forces include it.'));
   return out;
 }
 

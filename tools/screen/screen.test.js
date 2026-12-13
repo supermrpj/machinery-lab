@@ -200,3 +200,64 @@ test('Find a command: opens by key and by button, finds, runs, closes', { skip }
     });
   } finally { await browser.close(); }
 });
+
+// ---- a typed mass is shown as typed; a dropped file opens ---------------------------
+test('LinkLab: the mass table shows a typed mass as typed, also with counterweights', { skip }, async () => {
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({ executablePath: browserPath, args: ['--no-sandbox'] });
+  try {
+    const { ctx, page } = await open(browser, 'LinkLab.html', 'linklab.autosave.v1', 'linklab.mode', fs.readFileSync(FOURBAR, 'utf8'));
+    await closeGuides(page);
+    await tab(page, 'Forces');
+    await tab(page, 'Dynamic');
+    const row = (n) => page.locator('tr.clickable').nth(n);
+    const typeMass = async (n, value) => {
+      await row(n).click();
+      await page.locator('dialog.mass-dlg').getByText('Typed values').click();
+      await type(page.locator('dialog.mass-dlg input[aria-label^="Mass"]').first(), value);
+      await page.locator('dialog.mass-dlg button', { hasText: /^(OK|Apply|Done|Set)/ }).first().click();
+      await page.waitForTimeout(300);
+    };
+    await typeMass(0, 0.5);
+    await typeMass(1, 0.1234);
+    assert.match(await row(1).innerText(), /\b0\.1234\b/, 'four figures are not rounded to three');
+    // counterweights on: the link's own mass stays, the counterweight is beside it
+    await tab(page, 'Balancing');
+    await page.getByText('Add these counterweights').first().click();
+    await page.waitForTimeout(400);
+    await tab(page, 'Forces');
+    await page.waitForTimeout(300);
+    assert.match(await row(0).innerText(), /\b0\.5 \+0\.\d+/, 'own mass, then "+" the counterweight');
+    await row(0).click();
+    assert.equal(await page.locator('dialog.mass-dlg input[aria-label^="Mass"]').first().inputValue(), '0.5', 'the window agrees with the table');
+    await ctx.close();
+  } finally { await browser.close(); }
+});
+
+test('CamLab: a design file dropped on the window opens; a wrong file says so', { skip }, async () => {
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({ executablePath: browserPath, args: ['--no-sandbox'] });
+  try {
+    const { ctx, page } = await open(browser, 'CamLab.html', 'camlab.autosave', 'camlab.mode', null);
+    const drop = (name, text) => page.evaluate(([n, c]) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([c], n, { type: 'application/json' }));
+      for (const type of ['dragover', 'drop']) document.body.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, [name, text]);
+    // a design with its own title, as Save would write it
+    await page.evaluate(() => { window.camlab.edit('Title', (d) => { d.title = 'Dropped cam'; }); window.camlab.autosave(); });
+    const saved = await page.evaluate(() => localStorage.getItem('camlab.autosave'));
+    await page.evaluate(() => window.camlab.newDocument());
+    await drop('my cam.camlab.json', saved);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.camlab.doc.title), 'Dropped cam');
+    assert.match(await page.locator('#toast').innerText(), /Opened my cam\.camlab\.json/);
+    await drop('fourbar.linklab.json', fs.readFileSync(FOURBAR, 'utf8'));
+    await page.waitForTimeout(400);
+    assert.match(await page.locator('#toast').innerText(), /not a CamLab/);
+    assert.equal(await page.evaluate(() => window.camlab.doc.title), 'Dropped cam', 'a wrong file changes nothing');
+    await page.evaluate(() => window.camlab.undo());
+    assert.notEqual(await page.evaluate(() => window.camlab.doc.title), 'Dropped cam', 'Undo brings the design before the drop back');
+    await ctx.close();
+  } finally { await browser.close(); }
+});

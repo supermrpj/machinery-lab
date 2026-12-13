@@ -16,6 +16,8 @@ their own version numbers.
   page of short answers to common questions ("How do I…?"). The search covers
   every help topic and every lesson, runs in the browser and works offline.
   Help in each app links to it.
+- CamLab: dropping a `.camlab.json` file on the window opens it, as in
+  LinkLab. Undo brings the previous design back.
 - Website: every page now names the one address it should be listed under
   (a canonical link), so search engines do not treat the same page at two
   addresses, or the downloadable copy of an app, as duplicates.
@@ -30,6 +32,11 @@ their own version numbers.
   a loop. A loose part that is dragged stays where it is put.
 
 ### Fixed
+- LinkLab, Forces panel: the mass table could show a different mass from the
+  one typed. It rounded a typed value to three figures (0.1234 showed as
+  0.123), and with counterweights in use it showed the link and its
+  counterweight added together. The table now shows the link's own m and I_G
+  as typed, with the counterweight beside it ("+0.312").
 - LinkLab: typing a length for one link could change the length of a locked
   link next to it. Dragging a joint shared with a locked link silently moved
   the whole mechanism instead; the hint line now says what a drag will do.

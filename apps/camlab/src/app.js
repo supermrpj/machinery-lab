@@ -168,15 +168,32 @@ export class App {
 
   async open() {
     const got = await openFile(`${APP.fileExtension},.json`, [{ description: 'CamLab cam design', accept: { 'application/json': [APP.fileExtension, '.json'] } }]);
-    if (!got) return;
+    if (got) await this.openFromFile(got.file, got.handle);
+  }
+
+  /**
+   * Open a design from a file the user chose or dropped on the window. `handle`
+   * (when the browser gave one) lets Save write back to the same file.
+   */
+  async openFromFile(file, handle = null) {
     try {
       // one undo step, as New and the examples: the design it replaces can be had back
-      this.replaceDoc(deserialize(await readText(got.file)), 'Open file');
-      this.file = got.handle ? { handle: got.handle, name: got.file.name } : null;
-      this.ui.flash(`Opened ${got.file.name}.`);
+      this.replaceDoc(deserialize(await readText(file)), 'Open file');
+      this.file = handle ? { handle, name: file.name } : null;
+      this.ui.flash(`Opened ${file.name}.`);
     } catch (err) {
       this.ui.flash(err.message, true);
     }
+  }
+
+  /** Dropping a .camlab.json file anywhere on the window opens it (Undo brings the old design back). */
+  bindFileDrop() {
+    window.addEventListener('dragover', (e) => e.preventDefault());   // without this the browser shows the file instead
+    window.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) await this.openFromFile(file);
+    });
   }
 
   autosave() { safeStorage.set(AUTOSAVE_KEY, serialize(this.doc)); }

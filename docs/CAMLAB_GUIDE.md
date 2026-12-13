@@ -168,4 +168,5 @@ and a four-dwell cam with a spring and preload.
 ## Keys
 
 Space: play or pause · Ctrl+Z / Ctrl+Y: undo / redo · Ctrl+S: save ·
-Ctrl+Shift+S: save as · Ctrl+O: open.
+Ctrl+Shift+S: save as · Ctrl+O: open. Dropping a `.camlab.json` file on the
+window also opens it; Undo brings the previous design back.

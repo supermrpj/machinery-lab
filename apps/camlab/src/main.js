@@ -14,6 +14,7 @@ const ui = createUI({
 const app = new App(ui);
 app.restoreAutosave();
 ui.attach(app);
+app.bindFileDrop();
 
 // handy for checking from the browser console
 window.camlab = app;
